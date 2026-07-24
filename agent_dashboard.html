@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shiro Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── RESET ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --font-title: 'Orbitron', sans-serif;
+  --font-body:  'Rajdhani', sans-serif;
+  --font-code:  'Fira Code', monospace;
+}
+
+body {
+  font-family: var(--font-body);
+  background: #09090f;
+  color: #c8c8e0;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* scanlines */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.05) 2px, rgba(0,0,0,0.05) 4px);
+  pointer-events: none;
+  z-index: 200;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  display: flex;
+  align-items: center;
+  background: #0d0d1e;
+  border-bottom: 2px solid #22224a;
+  padding: 0 16px;
+  height: 52px;
+  flex-shrink: 0;
+  gap: 16px;
+}
+
+.topbar-brand { display: flex; flex-direction: column; gap: 3px; }
+.topbar-brand h1 {
+  font-family: var(--font-title);
+  font-size: 14px;
+  font-weight: 700;
+  color: #88b8ff;
+  letter-spacing: 2px;
+}
+.topbar-brand span {
+  font-size: 11px;
+  color: #383868;
+  letter-spacing: 1px;
+}
+
+.nav-tabs { display: flex; gap: 4px; margin-left: 12px; }
+.nav-tab {
+  padding: 5px 12px;
+  font-family: var(--font-title);
+  font-size: 10px;
+  font-weight: 400;
+  background: transparent;
+  border: 1px solid #252550;
+  color: #484878;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: all 0.12s;
+}
+.nav-tab:hover { border-color: #4a4a90; color: #8888c0; }
+.nav-tab.active { background: #1e30a0; border-color: #3855d0; color: #fff; }
+
+.topbar-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+#clock-display {
+  font-family: var(--font-title);
+  font-size: 12px;
+  color: #445588;
+  letter-spacing: 2px;
+}
+
+.active-badge {
+  font-family: var(--font-title);
+  font-size: 10px;
+  background: #0a1e0a;
+  border: 1px solid #1a401a;
+  color: #30b030;
+  padding: 4px 10px;
+  letter-spacing: 1px;
+}
+
+/* ── LAYOUT ── */
+.main { display: flex; flex: 1; overflow: hidden; }
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 230px;
+  background: #0a0a18;
+  border-right: 2px solid #181830;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+}
+
+.sb-section {
+  padding: 12px;
+  border-bottom: 1px solid #121224;
+}
+
+.sb-title {
+  font-family: var(--font-title);
+  font-size: 9px;
+  font-weight: 700;
+  color: #303070;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.agent-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px;
+  margin-bottom: 5px;
+  background: #0e0e22;
+  border: 1px solid #181832;
+  cursor: pointer;
+  transition: all 0.12s;
+  position: relative;
+}
+.agent-card:hover { border-color: #3040a0; background: #111128; }
+.agent-card.ac-working  { border-left: 3px solid #20d0d080; }
+.agent-card.ac-thinking { border-left: 3px solid #d0a00080; }
+.agent-card.ac-done     { border-left: 3px solid #20c02080; }
+.agent-card.ac-error    { border-left: 3px solid #d0303080; }
+
+.ac-emoji { font-size: 20px; flex-shrink: 0; line-height: 1; }
+.ac-info { flex: 1; overflow: hidden; }
+.ac-name {
+  font-family: var(--font-title);
+  font-size: 10px;
+  font-weight: 700;
+  color: #d0d0f0;
+  margin-bottom: 3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.ac-model {
+  font-size: 10px;
+  color: #383860;
+  margin-bottom: 2px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-family: var(--font-code);
+}
+.ac-task {
+  font-size: 10px;
+  color: #606090;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* edit button on sidebar card */
+.ac-edit {
+  position: absolute;
+  right: 6px; top: 6px;
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity 0.1s;
+  cursor: pointer;
+  filter: grayscale(0.5);
+}
+.agent-card:hover .ac-edit { opacity: 1; }
+
+.sdot {
+  width: 8px; height: 8px;
+  flex-shrink: 0;
+}
+.sdot.working  { background: #20d0d0; animation: blink 1s infinite; }
+.sdot.thinking { background: #d0a000; animation: blink 0.5s infinite; }
+.sdot.done     { background: #20c020; }
+.sdot.idle     { background: #282840; }
+.sdot.error    { background: #d02020; animation: blink 0.3s infinite; }
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+/* Legend */
+.legend-row {
+  font-size: 12px;
+  line-height: 2.2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #808090;
+}
+.lsq { width: 8px; height: 8px; display: inline-block; flex-shrink: 0; }
+
+/* System info */
+.sys-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: #383858;
+  margin-bottom: 5px;
+}
+.sys-row span:last-child { color: #5070a0; font-family: var(--font-code); }
+
+/* Console hint */
+.console-hint {
+  font-family: var(--font-code);
+  font-size: 9px;
+  color: #282848;
+  line-height: 2;
+}
+
+/* ── SCENE ── */
+.scene {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #04040e 0%, #06061a 55%, #080820 100%);
+}
+
+.floor {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 45%;
+  background: #05050f;
+  background-image:
+    linear-gradient(rgba(30,70,200,0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30,70,200,0.07) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+.wall-strip {
+  position: absolute;
+  bottom: 45%; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, #1836a0 20%, #3060e0 50%, #1836a0 80%, transparent 100%);
+  box-shadow: 0 0 14px rgba(48,96,224,0.55);
+}
+
+.px-window {
+  position: absolute;
+  top: 3%;
+  width: 108px; height: 86px;
+  background: linear-gradient(155deg,
+    #4868c0 0%, #6888e0 20%,
+    #98c4ff 44%, #c2deff 54%,
+    #88b898 80%, #68987a 100%
+  );
+  border: 4px solid #462810;
+  box-shadow: 0 0 28px rgba(120,170,255,0.22), inset 0 0 10px rgba(255,255,255,0.07);
+}
+.px-window::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#462810 1px, transparent 1px) 0 50%/100% 100% no-repeat,
+    linear-gradient(90deg, #462810 1px, transparent 1px) 50% 0/100% 100% no-repeat;
+}
+.px-window::after {
+  content: '';
+  position: absolute;
+  bottom: -80px; left: -20px;
+  width: 150px; height: 80px;
+  background: linear-gradient(180deg, rgba(120,168,255,0.055), transparent);
+  pointer-events: none;
+}
+.win-l { left: 5.5%; }
+.win-r { left: 21%; }
+
+.shelf {
+  position: absolute;
+  height: 6px;
+  background: linear-gradient(180deg, #683e18, #482808);
+  border-top: 2px solid #886028;
+}
+.lamp-glow {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,190,70,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+.deco { position: absolute; font-size: 20px; filter: brightness(0.5) saturate(0.65); }
+
+.wall-clock-frame {
+  position: absolute;
+  right: 22%; top: 4%;
+  background: #030a1c;
+  border: 1px solid #0c2060;
+  padding: 4px 10px;
+  box-shadow: 0 0 8px rgba(12,48,160,0.2);
+}
+#wall-clock {
+  font-family: var(--font-title);
+  font-size: 12px;
+  color: #1836a0;
+  letter-spacing: 3px;
+}
+
+/* ── STATION ── */
+.station {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  transform: translateX(-50%) translateY(-50%);
+  transition: transform 0.15s;
+  z-index: 10;
+}
+.station:hover { transform: translateX(-50%) translateY(-55%); }
+
+/* Edit pencil on hover */
+.st-edit-btn {
+  position: absolute;
+  top: -8px; right: -12px;
+  font-size: 14px;
+  opacity: 0;
+  transition: opacity 0.15s;
+  cursor: pointer;
+  z-index: 20;
+  background: rgba(10,10,30,0.85);
+  border: 1px solid #303060;
+  padding: 2px 4px;
+  border-radius: 2px;
+}
+.station:hover .st-edit-btn { opacity: 1; }
+
+/* ── ISOMETRIC DESK ── */
+.desk {
+  position: relative;
+  width: 160px; height: 100px;
+  flex-shrink: 0;
+}
+.desk.large { width: 190px; height: 116px; }
+
+/* Top surface (skewed parallelogram) */
+.desk::before {
+  content: '';
+  position: absolute;
+  bottom: 44px; left: 0;
+  width: 142px; height: 38px;
+  background: linear-gradient(135deg, #9a6030 0%, #7a4820 55%, #6a3818 100%);
+  transform: skewX(-22deg);
+  border-top: 3px solid #c08848;
+  border-left: 2px solid #a87030;
+}
+.desk.large::before { width: 170px; height: 44px; bottom: 52px; }
+
+/* Front face */
+.desk::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 18px;
+  width: 126px; height: 46px;
+  background: linear-gradient(180deg, #7a4820 0%, #5a3010 100%);
+  border-top: 2px solid #9a5828;
+  box-shadow: 0 6px 0 #2a1206;
+}
+.desk.large::after { width: 150px; height: 54px; }
+
+/* Right side face — via extra div */
+.desk-side {
+  position: absolute;
+  bottom: 0; right: 0;
+  width: 18px; height: 46px;
+  background: linear-gradient(90deg, #4a2808, #3a1a06);
+  border-top: 2px solid #6a3818;
+}
+.desk.large .desk-side { height: 54px; width: 20px; }
+
+/* Drawer lines on front face */
+.desk-drawers {
+  position: absolute;
+  bottom: 8px; left: 24px;
+  width: 120px; height: 32px;
+  display: flex; gap: 4px;
+  pointer-events: none;
+}
+.desk.large .desk-drawers { width: 144px; }
+.desk-drawers span {
+  flex: 1; border: 1px solid rgba(0,0,0,0.25);
+  border-radius: 1px;
+}
+
+/* Monitor (isometric tilt to match desk angle) */
+.monitor {
+  position: absolute;
+  bottom: 76px; left: 34%;
+  transform: translateX(-50%) perspective(280px) rotateX(10deg);
+  width: 70px; height: 50px;
+  background: #060810;
+  border: 2px solid #282848;
+  display: flex; align-items: center; justify-content: center;
+}
+.desk.large .monitor { width: 84px; height: 60px; bottom: 92px; }
+
+.monitor::after {
+  content: '';
+  position: absolute;
+  bottom: -7px; left: 50%; transform: translateX(-50%);
+  width: 22px; height: 5px;
+  background: #222240;
+}
+
+.mscreen {
+  width: 58px; height: 38px;
+  background: #030c18;
+  border: 1px solid #0e2030;
+  overflow: hidden;
+}
+.desk.large .mscreen { width: 70px; height: 46px; }
+
+.mscreen.working { animation: screenflicker 6s infinite; }
+.mscreen.idle { background: #04040a; }
+@keyframes screenflicker {
+  0%,94%,100%{opacity:1} 95%{opacity:0.7} 97%{opacity:0.9}
+}
+
+.mlines {
+  font-family: var(--font-code);
+  font-size: 5px;
+  padding: 2px 3px;
+  line-height: 1.5;
+}
+.mlines.working  { color: #20d0d0; animation: scroll-up 5s linear infinite; }
+.mlines.thinking { color: #d0a000; animation: scroll-up 8s linear infinite; }
+.mlines.done     { color: #20c020; }
+.mlines.idle     { color: #181830; }
+.mlines.error    { color: #d02020; }
+@keyframes scroll-up { 0%{transform:translateY(0)} 100%{transform:translateY(-60%)} }
+
+/* Items on desk top surface */
+.coffee {
+  position: absolute;
+  bottom: 80px; right: 8%;
+  font-size: 14px; opacity: 0.7;
+  transform: perspective(280px) rotateX(10deg);
+}
+
+.mglow {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  top: -95px; left: 50%; transform: translateX(-50%);
+  width: 110px; height: 110px;
+}
+
+/* ── 8-BIT PIXEL CHARACTER ── */
+.px-char-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: -2px;
+  user-select: none;
+}
+
+/* pixel dot — the box-shadow carries the whole sprite */
+.px-dot {
+  width: 6px; height: 6px;
+  background: transparent;
+  flex-shrink: 0;
+  image-rendering: pixelated;
+}
+
+/* status animations */
+/* status animations */
+.px-char-wrap.working  { animation: px-type  2.4s ease-in-out infinite; }
+.px-char-wrap.thinking { animation: px-think 2.2s ease-in-out infinite; }
+.px-char-wrap.idle     { animation: px-idle  5s   ease-in-out infinite; }
+.px-char-wrap.done     { animation: px-done  0.6s ease-out 1 forwards; }
+.px-char-wrap.error    { animation: px-error 0.5s ease-in-out 3; }
+
+/* IDLE — gentle float + subtle breathe */
+@keyframes px-idle {
+  0%,100% { transform: translateY(0) scale(1); }
+  30%     { transform: translateY(-4px) scale(1.01); }
+  60%     { transform: translateY(-2px) scale(1.008) rotate(0.5deg); }
+  80%     { transform: translateY(-5px) scale(1.012); }
+}
+
+/* WORKING — active typing: lean forward, bob, nod */
+@keyframes px-type {
+  0%      { transform: translateY(0)   rotate(0deg)    scale(1); }
+  10%     { transform: translateY(-3px) rotate(-3deg)  scale(1.02); }
+  20%     { transform: translateY(-1px) rotate(1deg)   scale(1); }
+  30%     { transform: translateY(-4px) rotate(-2deg)  scale(1.015); }
+  40%     { transform: translateY(-2px) rotate(2.5deg) scale(1.01); }
+  50%     { transform: translateY(-5px) rotate(-1deg)  scale(1.02); }
+  60%     { transform: translateY(-2px) rotate(3deg)   scale(1); }
+  70%     { transform: translateY(-4px) rotate(-2deg)  scale(1.015); }
+  80%     { transform: translateY(-1px) rotate(1.5deg) scale(1.01); }
+  90%     { transform: translateY(-3px) rotate(-3deg)  scale(1.02); }
+  100%    { transform: translateY(0)   rotate(0deg)    scale(1); }
+}
+
+/* THINKING — look up, tilt head left-right, ponder */
+@keyframes px-think {
+  0%,100% { transform: translateY(0)    rotate(0deg)  scale(1); }
+  15%     { transform: translateY(-6px)  rotate(-8deg) scale(1.03); }
+  35%     { transform: translateY(-8px)  rotate(-6deg) scale(1.04); }
+  50%     { transform: translateY(-6px)  rotate(0deg)  scale(1.03); }
+  65%     { transform: translateY(-8px)  rotate(6deg)  scale(1.04); }
+  80%     { transform: translateY(-5px)  rotate(4deg)  scale(1.02); }
+}
+
+/* DONE — happy jump + spin-nod */
+@keyframes px-done {
+  0%   { transform: translateY(0)    scale(1)    rotate(0deg); }
+  20%  { transform: translateY(-14px) scale(1.1)  rotate(-5deg); }
+  40%  { transform: translateY(-8px)  scale(1.05) rotate(3deg); }
+  55%  { transform: translateY(-12px) scale(1.08) rotate(-2deg); }
+  70%  { transform: translateY(-4px)  scale(1.02) rotate(1deg); }
+  85%  { transform: translateY(-6px)  scale(1.04) rotate(0deg); }
+  100% { transform: translateY(0)    scale(1)    rotate(0deg); }
+}
+
+/* ERROR — shake side to side */
+@keyframes px-error {
+  0%,100% { transform: translateX(0)    rotate(0deg); }
+  15%     { transform: translateX(-8px)  rotate(-4deg); }
+  30%     { transform: translateX(8px)   rotate(4deg); }
+  45%     { transform: translateX(-6px)  rotate(-3deg); }
+  60%     { transform: translateX(6px)   rotate(3deg); }
+  75%     { transform: translateX(-4px)  rotate(-2deg); }
+  88%     { transform: translateX(4px)   rotate(2deg); }
+}
+
+/* legacy .sprite support for sbubble */
+.sprite { position: relative; }
+.sprite.large { }
+
+
+/* status bubble */
+.sbubble {
+  position: absolute;
+  top: -22px; left: 50%; transform: translateX(-50%);
+  font-size: 15px;
+  animation: floatbob 2s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 10;
+}
+@keyframes floatbob { 0%,100%{transform:translateX(-50%) translateY(0)} 50%{transform:translateX(-50%) translateY(-4px)} }
+
+/* custom image override (if imgUrl set) */
+.px-img-char {
+  width: 72px; height: 72px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  display: block;
+  transition: filter 0.4s;
+}
+.px-char-wrap.large .px-img-char { width: 160px; height: 160px; }
+/* glow tint per status */
+.px-char-wrap.working  .px-img-char { filter: drop-shadow(0 0 8px rgba(80,220,220,0.5)) brightness(1.08); }
+.px-char-wrap.thinking .px-img-char { filter: drop-shadow(0 0 10px rgba(220,180,0,0.55)) brightness(1.05); }
+.px-char-wrap.done     .px-img-char { filter: drop-shadow(0 0 12px rgba(60,220,60,0.7)) brightness(1.12); }
+.px-char-wrap.error    .px-img-char { filter: drop-shadow(0 0 10px rgba(220,50,50,0.7)) brightness(1.05); }
+.px-char-wrap.idle     .px-img-char { filter: brightness(0.88); }
+
+.nametag {
+  font-family: var(--font-title);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-top: 7px;
+  padding: 4px 10px;
+  background: rgba(0,0,0,0.6);
+  border: 1px solid #1c1c38;
+}
+.taskcount {
+  font-size: 11px;
+  color: #303050;
+  margin-top: 3px;
+  font-family: var(--font-body);
+}
+
+/* SVG connector */
+#svg-layer {
+  position: absolute; inset: 0;
+  pointer-events: none; z-index: 5;
+}
+
+/* ── HOVER POPUP ── */
+.popup {
+  position: absolute;
+  background: rgba(7, 7, 18, 0.97);
+  border: 2px solid #2848c0;
+  padding: 12px 13px;
+  width: 210px;
+  z-index: 100;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+  box-shadow: 0 0 28px rgba(40,72,192,0.32);
+}
+.popup.show { opacity: 1; }
+.ph {
+  font-family: var(--font-title);
+  font-size: 11px;
+  font-weight: 700;
+  color: #88aaff;
+  border-bottom: 1px solid #182060;
+  padding-bottom: 8px;
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ph-status { font-size: 9px; }
+.pr {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  margin-bottom: 5px;
+  align-items: flex-start;
+}
+.pr-l { color: #383878; }
+.pr-v { color: #a0b8e0; text-align: right; max-width: 130px; font-family: var(--font-code); font-size: 10px; }
+.ptask {
+  font-size: 11px;
+  margin-top: 8px;
+  padding: 6px 7px;
+  background: #050e1c;
+  border: 1px solid #0e1e3c;
+  line-height: 1.6;
+  color: #5090e0;
+  font-family: var(--font-body);
+}
+.ptask.working::after { content: '█'; animation: blink 0.7s step-end infinite; }
+
+/* ── CHARACTER EDITOR MODAL ── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.78);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s;
+}
+.modal-overlay.show {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.modal {
+  background: #0c0c22;
+  border: 2px solid #303090;
+  padding: 20px 22px;
+  width: 460px;
+  max-width: 96vw;
+  box-shadow: 0 0 40px rgba(48,48,144,0.5);
+}
+
+.modal-title {
+  font-family: var(--font-title);
+  font-size: 12px;
+  font-weight: 700;
+  color: #88aaff;
+  letter-spacing: 2px;
+  margin-bottom: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-close {
+  cursor: pointer;
+  font-size: 16px;
+  color: #404070;
+  background: none;
+  border: none;
+  font-family: inherit;
+  line-height: 1;
+  padding: 0 4px;
+}
+.modal-close:hover { color: #8080c0; }
+
+/* Preview + emoji grid row */
+.modal-body { display: flex; gap: 16px; }
+
+.modal-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.preview-char {
+  width: 72px; height: 72px;
+  background: #0e0e28;
+  border: 2px solid #222250;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  overflow: hidden;
+}
+.preview-char img {
+  width: 64px; height: 64px;
+  object-fit: cover;
+}
+.preview-name {
+  font-family: var(--font-title);
+  font-size: 8px;
+  color: #5060a0;
+  letter-spacing: 1px;
+}
+
+/* Right side: tabs + grid */
+.modal-right { flex: 1; }
+
+.emoji-tabs {
+  display: flex;
+  gap: 3px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+.etab {
+  padding: 3px 7px;
+  font-size: 11px;
+  font-family: var(--font-body);
+  background: #101028;
+  border: 1px solid #202050;
+  color: #404080;
+  cursor: pointer;
+  transition: all 0.1s;
+}
+.etab:hover, .etab.active { background: #1a1a50; border-color: #3040a0; color: #a0b0e0; }
+
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 3px;
+  max-height: 140px;
+  overflow-y: auto;
+  padding: 4px;
+  background: #080818;
+  border: 1px solid #181838;
+}
+.eg-item {
+  font-size: 20px;
+  text-align: center;
+  padding: 3px 2px;
+  cursor: pointer;
+  border-radius: 2px;
+  transition: background 0.08s;
+  line-height: 1;
+}
+.eg-item:hover { background: #20205a; }
+.eg-item.selected { background: #182060; outline: 1px solid #4060c0; }
+
+/* Custom emoji / image URL */
+.modal-inputs { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+
+.modal-label {
+  font-size: 11px;
+  color: #404070;
+  margin-bottom: 3px;
+  font-family: var(--font-title);
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.modal-input {
+  width: 100%;
+  background: #080818;
+  border: 1px solid #202050;
+  color: #c0c0e0;
+  padding: 7px 9px;
+  font-family: var(--font-code);
+  font-size: 12px;
+  outline: none;
+  transition: border-color 0.1s;
+}
+.modal-input:focus { border-color: #4060c0; }
+.modal-input::placeholder { color: #282848; }
+
+.modal-footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+.btn {
+  padding: 7px 16px;
+  font-family: var(--font-title);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+  border: 1px solid;
+  transition: all 0.1s;
+}
+.btn-cancel {
+  background: transparent;
+  border-color: #252550;
+  color: #404070;
+}
+.btn-cancel:hover { border-color: #404080; color: #6060a0; }
+.btn-save {
+  background: #1a2880;
+  border-color: #3050c0;
+  color: #a0c0ff;
+}
+.btn-save:hover { background: #2030a0; color: #d0e0ff; }
+
+/* ── TICKER ── */
+.ticker {
+  height: 26px;
+  background: #050510;
+  border-top: 2px solid #101020;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.ticker-inner {
+  font-size: 11px;
+  color: #303060;
+  white-space: nowrap;
+  animation: ticker 40s linear infinite;
+  font-family: var(--font-body);
+  letter-spacing: 1px;
+}
+@keyframes ticker { from{transform:translateX(100vw)} to{transform:translateX(-100%)} }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: #07070f; }
+::-webkit-scrollbar-thumb { background: #181838; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <h1>🐱 SHIRO COMMAND CENTER</h1>
+    <span>AI Agent Operations · Finance Ops</span>
+  </div>
+  <div class="nav-tabs">
+    <button class="nav-tab active">DASHBOARD</button>
+    <button class="nav-tab">AGENTS</button>
+    <button class="nav-tab">TASKS</button>
+    <button class="nav-tab">LOGS</button>
+  </div>
+  <div class="topbar-right">
+    <span id="clock-display">--:--:--</span>
+    <div class="active-badge" id="active-badge">■ 0/6 ACTIVE</div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sb-section">
+      <div class="sb-title">Agents</div>
+      <div id="agent-list"></div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-title">System</div>
+      <div class="sys-row"><span>Session</span><span>Active</span></div>
+      <div class="sys-row"><span>Date</span><span>2026-05-29</span></div>
+      <div class="sys-row"><span>Timezone</span><span>Asia/Bangkok</span></div>
+      <div class="sys-row"><span>Platform</span><span>Claude Code</span></div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-title">Legend</div>
+      <div class="legend-row"><span class="lsq" style="background:#20d0d0"></span> Working</div>
+      <div class="legend-row"><span class="lsq" style="background:#d0a000"></span> Thinking</div>
+      <div class="legend-row"><span class="lsq" style="background:#20c020"></span> Done</div>
+      <div class="legend-row"><span class="lsq" style="background:#282840"></span> Idle</div>
+      <div class="legend-row"><span class="lsq" style="background:#d02020"></span> Error</div>
+    </div>
+
+    <!-- ── CONTROLS ── -->
+    <div class="sb-section" style="margin-top:auto">
+      <div class="sb-title">Controls</div>
+
+      <!-- Demo toggle -->
+      <button id="btn-demo" onclick="toggleDemo()" style="
+        width:100%; padding:8px; margin-bottom:6px;
+        font-family:var(--font-title); font-size:9px; font-weight:700;
+        letter-spacing:1px; cursor:pointer;
+        background:#0a200a; border:1px solid #20a020; color:#40d040;
+        transition:all 0.15s;
+      ">▶ START DEMO</button>
+
+      <!-- Reset all -->
+      <button onclick="resetAll()" style="
+        width:100%; padding:6px; margin-bottom:10px;
+        font-family:var(--font-title); font-size:8px;
+        cursor:pointer;
+        background:#0a0a18; border:1px solid #252550; color:#404070;
+        transition:all 0.15s;
+      ">■ RESET ALL IDLE</button>
+
+      <!-- Keyboard shortcuts -->
+      <div class="sb-title" style="margin-bottom:6px">Shortcuts</div>
+      <div style="font-size:10px; color:#383858; line-height:2.2; font-family:var(--font-body);">
+        <div><span style="color:#5060a0;font-family:var(--font-code)">Space</span> — Demo on/off</div>
+        <div><span style="color:#5060a0;font-family:var(--font-code)">R</span> — Reset all idle</div>
+        <div><span style="color:#5060a0;font-family:var(--font-code)">1–7</span> — Focus agent</div>
+        <div><span style="color:#5060a0;font-family:var(--font-code)">W</span> — Set working</div>
+        <div><span style="color:#5060a0;font-family:var(--font-code)">T</span> — Set thinking</div>
+        <div><span style="color:#5060a0;font-family:var(--font-code)">D</span> — Set done</div>
+        <div><span style="color:#5060a0;font-family:var(--font-code)">E</span> — Set error</div>
+        <div><span style="color:#5060a0;font-family:var(--font-code)">I</span> — Set idle</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCENE — pixel art cafe office -->
+  <div class="scene" id="scene">
+
+    <!-- ████ TECH COMMAND CENTER BACKGROUND ████ -->
+
+    <!-- floor + wall-strip (from CSS) -->
+    <div class="floor"></div>
+    <div class="wall-strip"></div>
+
+    <!-- === MAIN DISPLAY SCREEN (left wall) === -->
+    <div style="position:absolute;top:5%;left:2%;width:24%;height:34%;
+      background:#020b1c;border:2px solid #102870;
+      box-shadow:0 0 20px rgba(16,60,180,0.25),inset 0 0 30px rgba(0,0,30,0.9);">
+      <div style="position:absolute;top:0;left:0;right:0;
+        font-family:'Orbitron',sans-serif;font-size:6px;color:#0c2060;
+        padding:4px 6px;letter-spacing:2px;border-bottom:1px solid #102060">
+        SYSTEM LOG
+      </div>
+      <div style="padding:6px 8px;margin-top:4px;overflow:hidden;height:calc(100% - 32px)">
+        <div style="font-family:'Fira Code',monospace;font-size:6px;line-height:2;animation:scroll-up 10s linear infinite">
+          <div style="color:#1040a0">// Orchestration active</div>
+          <div style="color:#0d3070">agents.run_with_pascal()</div>
+          <div style="color:#1898a8">→ shiro: task assigned</div>
+          <div style="color:#1898a8">→ marvel: SQL queued</div>
+          <div style="color:#0d8040">status: OK ✓</div>
+          <div style="color:#1040a0">// n8n trigger</div>
+          <div style="color:#0d3070">workflow: daily_sync</div>
+          <div style="color:#1898a8">nodes: 16 running</div>
+          <div style="color:#0d8040">chat-bot: notified ✓</div>
+          <div style="color:#1040a0">// Recon check</div>
+          <div style="color:#0d3070">inbound ↔ outbound</div>
+          <div style="color:#0d8040">diff: 0.00 ✓</div>
+          <div style="color:#1898a8">smart_kun: deploy OK</div>
+          <div style="color:#0d8040">pascal: approved ✅</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- === SMALL DATA PANEL (center-left) === -->
+    <div style="position:absolute;top:7%;left:29%;width:13%;height:22%;
+      background:#020a16;border:2px solid #0a1e50;
+      box-shadow:0 0 10px rgba(10,40,120,0.2);">
+      <div style="font-family:'Orbitron',sans-serif;font-size:5px;color:#0a1c4a;
+        padding:4px 6px;border-bottom:1px solid #0a1c4a;letter-spacing:2px">TASKS/HR</div>
+      <div style="display:flex;align-items:flex-end;height:60%;padding:6px 8px 2px;gap:4px">
+        <div style="flex:1;background:#0c1a50;height:35%"></div>
+        <div style="flex:1;background:#102070;height:65%"></div>
+        <div style="flex:1;background:#1530a0;height:50%"></div>
+        <div style="flex:1;background:#1c44c0;height:88%"></div>
+        <div style="flex:1;background:#1530a0;height:55%"></div>
+        <div style="flex:1;background:#102070;height:40%"></div>
+        <div style="flex:1;background:#0c1a50;height:30%"></div>
+      </div>
+    </div>
+
+    <!-- === RIGHT STATUS PANEL === -->
+    <div style="position:absolute;top:5%;right:2%;width:18%;height:28%;
+      background:#020a16;border:2px solid #0a1e50;
+      box-shadow:0 0 12px rgba(10,40,120,0.18);padding:8px 10px;">
+      <div style="font-family:'Orbitron',sans-serif;font-size:6px;color:#0c2260;
+        letter-spacing:2px;margin-bottom:8px;border-bottom:1px solid #0a1c44;padding-bottom:4px">
+        AGENT STATUS
+      </div>
+      <div style="font-family:'Rajdhani',sans-serif;font-size:9px;line-height:2.1;color:#0e2250">
+        <div><span id="bg-dot-pascal"  style="color:#ffd700">●</span> Pascal · <span style="color:#1836a0">CHIEF</span></div>
+        <div><span id="bg-dot-shiro"   style="color:#20d0d0">●</span> Shiro · <span style="color:#1836a0">DEFAULT</span></div>
+        <div><span id="bg-dot-marvel"  style="color:#a060ff">●</span> Marvel · <span style="color:#0e1e40">STANDBY</span></div>
+        <div><span id="bg-dot-jarvics" style="color:#60c080">●</span> Jarvics · <span style="color:#0e1e40">ROUTING</span></div>
+        <div><span id="bg-dot-n8n"     style="color:#ff8040">●</span> n8n · <span style="color:#0e1e40">IDLE</span></div>
+        <div><span id="bg-dot-smartkun" style="color:#ff60a0">●</span> S.Kun · <span style="color:#0e1e40">STANDBY</span></div>
+        <div><span id="bg-dot-smartjang" style="color:#ffa020">●</span> S.Jang · <span style="color:#0e1e40">LINKED</span></div>
+      </div>
+    </div>
+
+    <!-- === CEILING LIGHT STRIPS === -->
+    <div style="position:absolute;top:0;left:0;right:0;height:3px;
+      background:linear-gradient(90deg,transparent,#0c2070 20%,#1030a0 50%,#0c2070 80%,transparent);
+      box-shadow:0 0 8px rgba(16,48,160,0.4)"></div>
+
+    <!-- ambient glow from screens -->
+    <div style="position:absolute;top:0;left:0;width:35%;height:60%;
+      background:radial-gradient(ellipse at 15% 20%,rgba(16,48,180,0.06) 0%,transparent 65%);pointer-events:none"></div>
+    <div style="position:absolute;top:0;right:0;width:25%;height:40%;
+      background:radial-gradient(ellipse at 85% 15%,rgba(16,48,180,0.05) 0%,transparent 60%);pointer-events:none"></div>
+
+    <!-- floor corner glow -->
+    <div style="position:absolute;bottom:0;left:0;width:100%;height:20%;
+      background:radial-gradient(ellipse at 50% 100%,rgba(24,54,160,0.08) 0%,transparent 70%);pointer-events:none"></div>
+
+    <!-- === WALL CLOCK === -->
+    <div class="wall-clock-frame"><span id="wall-clock">--:--:--</span></div>
+
+    <svg id="svg-layer" width="100%" height="100%">
+      <defs>
+        <marker id="arr" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto">
+          <path d="M0,0 L7,3.5 L0,7 Z" fill="#ffa020" opacity="0.7"/>
+        </marker>
+      </defs>
+      <line id="connector-line" x1="0" y1="0" x2="0" y2="0"
+        stroke="#ffa020" stroke-width="1.5" stroke-dasharray="5,4"
+        opacity="0.5" marker-end="url(#arr)"/>
+    </svg>
+
+    <div id="stations"></div>
+
+    <div class="popup" id="popup">
+      <div class="ph" id="ph"></div>
+      <div id="pc"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TICKER -->
+<div class="ticker">
+  <div class="ticker-inner" id="ticker"></div>
+</div>
+
+<!-- CHARACTER EDITOR MODAL -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeEditorIfOutside(event)">
+  <div class="modal" id="modal">
+    <div class="modal-title">
+      <span id="modal-agent-name">EDIT CHARACTER</span>
+      <button class="modal-close" onclick="closeEditor()">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Preview -->
+      <div class="modal-preview">
+        <div class="preview-char" id="preview-char">🐱</div>
+        <div class="preview-name" id="preview-agent-label">SHIRO</div>
+      </div>
+
+      <!-- Right: tabs + grid -->
+      <div class="modal-right">
+        <div class="emoji-tabs" id="emoji-tabs"></div>
+        <div class="emoji-grid" id="emoji-grid"></div>
+      </div>
+    </div>
+
+    <!-- Inputs -->
+    <div class="modal-inputs">
+      <div>
+        <div class="modal-label">CUSTOM EMOJI / TEXT</div>
+        <input class="modal-input" id="custom-emoji-input" placeholder="พิมพ์ emoji เช่น 🦊 หรือ ⚡"
+               maxlength="8" oninput="onCustomEmojiInput(this.value)">
+      </div>
+      <div>
+        <div class="modal-label">IMAGE URL (optional — แทนที่ emoji ด้วยรูป)</div>
+        <input class="modal-input" id="custom-img-input" placeholder="https://example.com/avatar.png"
+               oninput="onCustomImgInput(this.value)">
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeEditor()">CANCEL</button>
+      <button class="btn btn-save" onclick="saveCharacter()">SAVE CHARACTER</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// EMOJI PRESETS
+// ═══════════════════════════════════════════════════════
+const EMOJI_CATS = {
+  'Tech':    ['🤖','🧠','🔍','⚙️','💻','🖥️','⌨️','🖱️','📱','🔧','🔨','⚡','🛡️','🔮','💾','📡','🚀','🛸'],
+  'People':  ['👨‍💻','👩‍💻','🧑‍💻','👨‍🔬','👩‍🔬','🧑‍🎨','🕵️','👮','🧙','🧝','🦸','🦹','🧑‍🚀','👷'],
+  'Animals': ['🐱','🐶','🐺','🦊','🐻','🐼','🐯','🦁','🐸','🦉','🦅','🐙','🦋','🦄','🐲','🦖'],
+  'Objects': ['💎','🌟','⭐','🔥','🌊','❄️','🌈','☀️','🌙','✨','💫','🎯','🎮','🎲','🃏','♟️'],
+  'Symbols': ['⚔️','🛡️','🏆','👑','🔑','🗝️','📜','⚖️','🔔','💡','🌀','♾️','⚜️','🎖️','🏅','🎗️']
+};
+
+// ═══════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════
+// 8-BIT PIXEL SPRITE ENGINE
+// ═══════════════════════════════════════════════════════
+const PX = 6; // px per dot
+
+// Color index legend:
+// 0=transparent 1=hair 2=skin 3=eye 4=nose 5=collar
+// 6=outfit 7=arm 8=pants 9=shoe 10=hair_shadow
+// 11=crown/gold  12=cat_ear_pink  13=robot_metal
+// 14=glasses_frame  15=glasses_lens  16=hat
+// 17=antenna  18=lab_coat  19=magnify_glass
+
+// 14 cols × 18 rows per agent
+const AGENT_GRIDS = {
+
+  // 👑 PASCAL — Chief, crown on head, royal robe
+  pascal: [
+    [0,0,0,11,0,11,0,11,0,0,0,0,0,0],  // crown tips
+    [0,0,11,11,11,11,11,11,0,0,0,0,0,0], // crown band
+    [0,0,0,1,1,1,1,0,0,0,0,0,0,0],
+    [0,0,1,1,1,1,1,1,0,0,0,0,0,0],
+    [0,0,1,10,1,1,1,0,0,0,0,0,0,0],
+    [0,0,2,2,2,2,2,2,0,0,0,0,0,0],
+    [0,0,2,3,2,2,2,2,0,0,0,0,0,0],
+    [0,0,2,2,2,2,2,4,0,0,0,0,0,0],
+    [0,0,2,2,2,2,2,2,0,0,0,0,0,0],
+    [0,5,5,5,5,5,0,0,0,0,0,0,0,0],
+    [0,5,6,6,6,6,7,7,7,7,7,0,0,0],
+    [0,0,6,6,6,6,0,0,0,0,0,0,0,0],
+    [0,0,6,6,6,6,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,8,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,0,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,0,0,0,0,0,0,0,0,0],
+    [0,0,9,0,9,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  ],
+
+  // 🐱 SHIRO — Cat, triangle ears, two eyes
+  shiro: [
+    [0,0,2,0,0,0,2,0,0,0,0,0,0,0],  // ear tips
+    [0,0,12,2,1,2,12,0,0,0,0,0,0,0], // cat ears (pink)
+    [0,0,0,1,1,1,1,0,0,0,0,0,0,0],
+    [0,0,1,1,1,1,1,1,0,0,0,0,0,0],
+    [0,0,1,10,1,1,10,1,0,0,0,0,0,0],
+    [0,0,2,2,2,2,2,2,0,0,0,0,0,0],
+    [0,0,2,3,2,2,3,2,0,0,0,0,0,0],  // two cute eyes
+    [0,0,2,2,2,2,2,4,0,0,0,0,0,0],
+    [0,0,2,2,2,2,2,2,0,0,0,0,0,0],
+    [0,5,5,5,5,5,0,0,0,0,0,0,0,0],
+    [0,5,6,6,6,6,7,7,7,7,7,0,0,0],
+    [0,0,6,6,6,6,0,0,0,0,0,0,0,0],
+    [0,0,6,6,6,6,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,8,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,0,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,0,0,0,0,0,0,0,0,0],
+    [0,0,9,0,9,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  ],
+
+  // 🦾 MARVEL — Finance analyst, dark suit, glasses
+  marvel: [
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,1,1,1,1,0,0,0,0,0,0,0],
+    [0,0,1,1,1,1,1,1,0,0,0,0,0,0],
+    [0,0,1,10,1,10,1,0,0,0,0,0,0,0],
+    [0,0,2,2,2,2,2,2,0,0,0,0,0,0],
+    [0,0,14,15,14,2,14,2,0,0,0,0,0,0], // glasses
+    [0,0,2,2,14,2,2,4,0,0,0,0,0,0],   // glasses bridge+nose
+    [0,0,2,2,2,2,2,2,0,0,0,0,0,0],
+    [0,5,5,5,5,5,0,0,0,0,0,0,0,0],
+    [0,5,6,6,6,6,7,7,7,7,7,0,0,0],  // dark suit
+    [0,0,6,6,6,6,0,0,0,0,0,0,0,0],
+    [0,0,6,6,6,6,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,8,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,0,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,0,0,0,0,0,0,0,0,0],
+    [0,0,9,0,9,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  ],
+
+  // 🤖 JARVICS — Robot, metal face, antenna, square eyes
+  jarvics: [
+    [0,0,0,0,17,0,0,0,0,0,0,0,0,0],  // antenna tip (glow)
+    [0,0,0,0,17,0,0,0,0,0,0,0,0,0],  // antenna
+    [0,0,0,13,13,13,13,0,0,0,0,0,0], // robot head top
+    [0,0,13,13,13,13,13,13,0,0,0,0,0,0],
+    [0,0,13,14,14,13,14,14,0,0,0,0,0,0], // square eyes
+    [0,0,13,14,14,13,14,14,0,0,0,0,0,0],
+    [0,0,13,13,3,13,13,13,0,0,0,0,0,0],  // LED mouth dot
+    [0,0,13,13,13,13,13,13,0,0,0,0,0,0],
+    [0,5,5,5,5,5,0,0,0,0,0,0,0,0],
+    [0,5,6,6,6,6,7,7,7,7,7,0,0,0],
+    [0,0,6,6,6,6,0,0,0,0,0,0,0,0],
+    [0,0,6,6,6,6,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,8,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,0,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,0,0,0,0,0,0,0,0,0],
+    [0,0,9,0,9,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  ],
+
+  // ⚙️ n8n — Engineer, baseball cap, wrench in hand
+  n8n: [
+    [0,0,16,16,16,16,16,0,0,0,0,0,0,0],    // cap top
+    [0,0,16,16,16,16,16,16,0,0,0,0,0,0],   // cap
+    [0,16,16,16,16,16,16,16,16,0,0,0,0,0], // cap brim
+    [0,0,0,1,1,1,1,0,0,0,0,0,0,0],
+    [0,0,1,10,1,1,1,0,0,0,0,0,0,0],
+    [0,0,2,2,2,2,2,2,0,0,0,0,0,0],
+    [0,0,2,3,2,2,2,2,0,0,0,0,0,0],
+    [0,0,2,2,2,2,2,4,0,0,0,0,0,0],
+    [0,0,2,2,2,2,2,2,0,0,0,0,0,0],
+    [0,5,5,5,5,5,0,0,0,0,0,0,0,0],
+    [0,5,6,6,6,6,7,7,7,7,11,0,0,0],  // arm + wrench (gold)
+    [0,0,6,6,6,6,0,0,0,0,0,0,0,0],
+    [0,0,6,6,6,6,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,8,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,0,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,0,0,0,0,0,0,0,0,0],
+    [0,0,9,0,9,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  ],
+
+  // 🧠 SMART_KUN — Lab coat, round glasses, purple hair
+  smartkun: [
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,1,1,1,1,0,0,0,0,0,0,0],
+    [0,0,1,1,1,1,1,1,0,0,0,0,0,0],
+    [0,0,1,10,1,1,10,1,0,0,0,0,0,0],
+    [0,0,2,2,2,2,2,2,0,0,0,0,0,0],
+    [0,0,14,15,14,2,14,15,0,0,0,0,0,0], // round glasses
+    [0,0,14,2,14,2,14,4,0,0,0,0,0,0],   // glasses lower
+    [0,0,2,2,2,2,2,2,0,0,0,0,0,0],
+    [0,5,5,5,5,5,0,0,0,0,0,0,0,0],
+    [0,5,18,18,18,18,7,7,7,7,7,0,0,0], // white lab coat
+    [0,0,18,18,18,18,0,0,0,0,0,0,0,0],
+    [0,0,18,18,18,18,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,8,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,0,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,0,0,0,0,0,0,0,0,0],
+    [0,0,9,0,9,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  ],
+
+  // 🔍 SMART_JANG — Detective hat, magnifying glass in hand
+  smartjang: [
+    [0,0,0,16,16,16,16,0,0,0,0,0,0,0],   // detective hat top
+    [0,0,16,16,16,16,16,16,0,0,0,0,0,0],
+    [0,16,16,16,16,16,16,16,16,0,0,0,0,0], // hat brim wide
+    [0,0,0,1,1,1,1,0,0,0,0,0,0,0],
+    [0,0,1,1,1,1,1,1,0,0,0,0,0,0],
+    [0,0,2,2,2,2,2,2,0,0,0,0,0,0],
+    [0,0,2,3,2,2,2,2,0,0,0,0,0,0],
+    [0,0,2,2,2,2,2,4,0,0,0,0,0,0],
+    [0,0,2,2,2,2,2,2,0,0,0,0,0,0],
+    [0,5,5,5,5,5,0,0,0,0,0,0,0,0],
+    [0,5,6,6,6,6,7,7,7,7,19,0,0,0], // arm + magnifying glass
+    [0,0,6,6,6,6,0,0,0,19,0,0,0,0],
+    [0,0,6,6,6,6,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,8,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,0,0,0,0,0,0,0,0,0],
+    [0,0,8,8,8,0,0,0,0,0,0,0,0,0],
+    [0,0,9,0,9,0,0,0,0,0,0,0,0,0],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+  ],
+};
+
+// Per-agent: hair(1), hairShadow(10), skin(2), and special colors
+const AGENT_LOOKS = {
+  pascal:    { 1:'#d4a820', 10:'#a07810',  2:'#f2c894', 11:'#ffd700', 16:'#28188a' },
+  shiro:     { 1:'#c89050', 10:'#9a6830',  2:'#f4b880', 12:'#ff90b8' },
+  marvel:    { 1:'#181828', 10:'#0c0c18',  2:'#c8906a', 14:'#182038', 15:'#b0c8e8' },
+  jarvics:   { 1:'#606878', 10:'#404858',  2:'#9098a8', 13:'#788090', 14:'#1a2840', 17:'#60d0ff', 3:'#40e8ff' },
+  n8n:       { 1:'#b02818', 10:'#781808',  2:'#f0c090', 16:'#2a1810', 11:'#d0a020' },
+  smartkun:  { 1:'#581888', 10:'#3a0a68',  2:'#e8a880', 14:'#181818', 15:'#c0e8ff', 18:'#e8eaf0', 7:'#c8cad8' },
+  smartjang: { 1:'#186830', 10:'#0e4820',  2:'#e8b880', 16:'#3a2808', 19:'#d0b820' },
+};
+
+function buildSprite(agentId, outfitHex, scale=PX) {
+  const look = AGENT_LOOKS[agentId] || {};
+  // darken outfit for arm
+  const h = outfitHex.replace(/^#/,'');
+  const dr = n=>Math.max(0,parseInt(h.slice(n,n+2),16)-30).toString(16).padStart(2,'0');
+  const armColor = `#${dr(0)}${dr(2)}${dr(4)}`;
+
+  const colorMap = {
+    1:'#604020', 10:'#402808', 2:'#f0c090',  // defaults overridden below
+    3:'#1a1a2a', 4:'#d4a070',
+    5:'#e8e4d8',
+    6: outfitHex, 7: armColor,
+    8:'#2a3858', 9:'#1a1a1a',
+    11:'#ffd700', 12:'#ff90b8', 13:'#788090',
+    14:'#181828', 15:'#c0d8f0', 16:'#3a2808',
+    17:'#80c0ff', 18:'#eaeef8', 19:'#d4b018',
+    ...look, // agent-specific overrides (including outfit arm for smartkun lab coat)
+    6: outfitHex, // ensure outfit always = agent color
+  };
+  // smartkun arm = lab coat white
+  if (agentId === 'smartkun') colorMap[7] = '#c8cad8';
+
+  const grid = AGENT_GRIDS[agentId] || AGENT_GRIDS.shiro;
+  const shadows = [];
+  grid.forEach((row, y) => {
+    row.forEach((c, x) => {
+      if (c !== 0 && colorMap[c]) {
+        shadows.push(`${x*scale}px ${y*scale}px 0 ${colorMap[c]}`);
+      }
+    });
+  });
+  return shadows.join(',');
+}
+
+// Sprite cache
+const spriteCache = {};
+function getSprite(agentId, color, large=false) {
+  const key = agentId+'|'+color+'|'+large;
+  if (!spriteCache[key]) {
+    const s = large ? Math.round(PX*1.5) : PX;
+    spriteCache[key] = buildSprite(agentId, color, s);
+  }
+  return spriteCache[key];
+}
+
+// Grid dimensions: 14 cols × 18 rows
+const SP_W = 14, SP_H = 18;
+
+// AGENT DATA
+// ═══════════════════════════════════════════════════════
+const agents = [
+  {
+    id: 'pascal',
+    name: 'Pascal',
+    emoji: '👑',
+    imgUrl: 'pascal_char.png', imgHeight: 155,
+    model: 'claude-opus-4-8',
+    role: 'Chief Orchestrator · Plan · Delegate · Approve',
+    status: 'working',
+    task: 'Overseeing all agent operations',
+    tasks_done: 0,
+    last_update: '08:30:00',
+    pos: { x: 44, y: 36 },
+    color: '#ffd700',
+    large: true
+  },
+  {
+    id: 'jarvics',
+    name: 'Jarvics',
+    emoji: '🤖',
+    imgUrl: '',
+    model: 'claude-haiku-4-5',
+    role: 'Routing · Classify · Translate',
+    status: 'done',
+    task: 'Routed request → Shiro ✓',
+    tasks_done: 312,
+    last_update: '08:29:55',
+    pos: { x: 26, y: 70 },
+    color: '#60c080'
+  },
+  {
+    id: 'marvel',
+    name: 'Marvel',
+    emoji: '🦾',
+    imgUrl: 'marvel_char.png', imgHeight: 120,
+    model: 'claude-opus-4-7',
+    role: 'Finance · SQL · Payment Recon',
+    status: 'idle',
+    task: 'Idle — awaiting complex task',
+    tasks_done: 23,
+    last_update: '07:00:00',
+    pos: { x: 16, y: 54 },
+    color: '#a060ff'
+  },
+  {
+    id: 'shiro',
+    name: 'Shiro',
+    emoji: '🐱',
+    imgUrl: 'shiro_char.png', imgHeight: 140,
+    model: 'claude-sonnet-4-6',
+    role: 'Documents · Debug · Q&A',
+    status: 'working',
+    task: 'Building agent_dashboard.html',
+    tasks_done: 147,
+    last_update: '08:30:00',
+    pos: { x: 57, y: 57 },
+    color: '#20d0d0',
+    large: true
+  },
+  {
+    id: 'n8n',
+    name: 'n8n_every_day',
+    emoji: '⚙️',
+    imgUrl: '',
+    model: 'claude-sonnet-4-6',
+    role: 'n8n Workflow · JS · Integration',
+    status: 'idle',
+    task: 'Idle — no active workflow',
+    tasks_done: 58,
+    last_update: '06:30:00',
+    pos: { x: 68, y: 40 },
+    color: '#ff8040'
+  },
+  {
+    id: 'smartkun',
+    name: 'Smart_Kun',
+    emoji: '🧠',
+    imgUrl: '',
+    model: 'claude-sonnet-4-6',
+    role: 'Agent Platform · Agent Deploy',
+    status: 'idle',
+    task: 'Idle — agent platform standby',
+    tasks_done: 11,
+    last_update: '05:00:00',
+    pos: { x: 79, y: 58 },
+    color: '#ff60a0'
+  },
+  {
+    id: 'smartjang',
+    name: 'Smart_Jang',
+    emoji: '🔍',
+    imgUrl: '',
+    model: 'claude-haiku-4-5',
+    role: 'QA Sub-agent ↳ Smart_Kun',
+    status: 'idle',
+    task: 'Idle — waiting for Smart_Kun',
+    tasks_done: 11,
+    last_update: '05:00:00',
+    pos: { x: 90, y: 68 },
+    color: '#ffa020'
+  }
+];
+
+// ═══════════════════════════════════════════════════════
+// STATUS CONFIG
+// ═══════════════════════════════════════════════════════
+const SC = {
+  working:  { color: '#20d0d0', label: 'WORKING',  icon: '⚡', bubble: ''   },
+  thinking: { color: '#d0a000', label: 'THINKING', icon: '💭', bubble: '💭' },
+  done:     { color: '#20c020', label: 'DONE',     icon: '✓',  bubble: '✓'  },
+  idle:     { color: '#383858', label: 'IDLE',     icon: '💤', bubble: '💤' },
+  error:    { color: '#d02020', label: 'ERROR',    icon: '⚠',  bubble: '⚠'  }
+};
+
+const screenLines = {
+  pascal:    ['> orchestrating', '> agents: 6', '> queue: active', '> reviewing...', '> approved ✓'],
+  shiro:     ['> q&a active', '> context: warm', '> model ready', '> task running', '> tokens ok'],
+  marvel:    ['> standby', '> sql engine ok', '> recon idle', '> awaiting task'],
+  jarvics:   ['> route: done', '> target: shiro', '> queue: 0', '> ready'],
+  n8n:       ['> wf: idle', '> nodes: 0', '> triggers: off', '> standby'],
+  smartkun:  ['> platform ok', '> agents: 0', '> deploy idle'],
+  smartjang: ['> qa: idle', '> checks: 0', '> linked: kun']
+};
+
+// ═══════════════════════════════════════════════════════
+// CHARACTER HELPER
+// ═══════════════════════════════════════════════════════
+function charHTML(a, large = false) {
+  // Custom image override
+  if (a.imgUrl) {
+    // imgHeight = per-agent height (width auto = keep aspect ratio)
+    const h = a.imgHeight || (large ? 170 : 120);
+    return `<img class="px-img-char" src="${a.imgUrl}"
+      style="height:${h}px;width:auto;max-width:220px;
+             image-rendering:pixelated;display:block;object-fit:contain;"
+      onerror="this.outerHTML='<span style=font-size:${large?44:32}px>${a.emoji}</span>'">`;
+  }
+  // 8-bit CSS pixel sprite
+  const scale = large ? Math.round(PX*1.4) : PX;
+  const sprW = SP_W * scale;
+  const sprH = SP_H * scale;
+  const shadow = getSprite(a.id, a.color, large);
+  return `<div style="
+    position:relative;
+    width:${sprW}px;height:${sprH}px;
+    overflow:visible;flex-shrink:0;
+  "><div style="
+    position:absolute;top:0;left:0;
+    width:${scale}px;height:${scale}px;
+    box-shadow:${shadow};
+    image-rendering:pixelated;
+  "></div></div>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER SIDEBAR
+// ═══════════════════════════════════════════════════════
+function renderSidebar() {
+  const el = document.getElementById('agent-list');
+  el.innerHTML = agents.map(a => {
+    const sc = SC[a.status];
+    const taskStr = a.task.length > 28 ? a.task.slice(0, 27) + '…' : a.task;
+    return `<div class="agent-card ac-${a.status}" onclick="pulseStation('${a.id}')">
+      <div class="ac-emoji">${a.imgUrl ? `<img src="${a.imgUrl}" width="22" height="22" style="object-fit:cover;border-radius:1px;" onerror="this.outerHTML='${a.emoji}'">` : a.emoji}</div>
+      <div class="ac-info">
+        <div class="ac-name">${a.name}</div>
+        <div class="ac-model">${a.model}</div>
+        <div class="ac-task" style="color:${sc.color}">${sc.icon} ${taskStr}</div>
+      </div>
+      <div class="sdot ${a.status}" style="${a.status!=='idle'?`background:${sc.color}`:''}" title="${sc.label}"></div>
+      <span class="ac-edit" onclick="event.stopPropagation();openEditor('${a.id}')" title="Edit character">✏️</span>
+    </div>`;
+  }).join('');
+
+  const active = agents.filter(a => a.status !== 'idle').length;
+  const badge = document.getElementById('active-badge');
+  badge.textContent = `■ ${active}/${agents.length} ACTIVE`;
+  badge.style.color       = active > 0 ? '#30b030' : '#384058';
+  badge.style.borderColor = active > 0 ? '#1a3c1a' : '#1c1c34';
+  badge.style.background  = active > 0 ? '#091809' : '#0a0a16';
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER STATIONS
+// ═══════════════════════════════════════════════════════
+function renderStations() {
+  const container = document.getElementById('stations');
+  container.innerHTML = agents.map(a => {
+    const sc = SC[a.status];
+    const isWorking = a.status === 'working';
+    const glowOp = isWorking ? '1' : (a.status === 'thinking' ? '0.6' : '0.15');
+    const col = sc.color;
+
+    return `
+    <div class="station" id="st-${a.id}"
+         style="left:${a.pos.x}%;top:${a.pos.y}%"
+         onmouseenter="showPopup(event,'${a.id}')"
+         onmouseleave="hidePopup()">
+
+      <div class="mglow" style="
+        background:radial-gradient(circle,${col}18 0%,transparent 70%);
+        opacity:${glowOp};
+        ${isWorking?'animation:blink 2s ease-in-out infinite':''}
+      "></div>
+
+      <!-- ── CHARACTER ── -->
+      <div class="px-char-wrap ${a.status}${a.large?' large':''}${a.hasOwnDesk?' has-own-desk':''}">
+        ${sc.bubble ? `<div class="sbubble">${sc.bubble}</div>` : ''}
+        ${charHTML(a, !!a.large)}
+      </div>
+
+      <!-- Desk + monitor (hidden if image has its own desk) -->
+      ${a.hasOwnDesk ? '' : `
+      <div class="${a.large?'desk large':'desk'}" style="
+        border-top-color:${isWorking ? col+'90' : '#886030'};
+        box-shadow:${isWorking?`0 0 14px ${col}28,`:''}0 5px 0 #160c02;
+      ">
+        <!-- isometric desk elements -->
+        <div class="desk-side"></div>
+        <div class="desk-drawers"><span></span><span></span></div>
+        <!-- monitor (isometric tilt) -->
+        <div class="monitor" style="border-color:${isWorking ? col+'60' : '#282848'};${isWorking?`box-shadow:0 0 12px ${col}30`:''}" >
+          <div class="mscreen ${a.status}" style="${isWorking?`box-shadow:inset 0 0 6px ${col}50;border-color:${col}55`:''}">
+            <div class="mlines ${a.status}">
+              ${(screenLines[a.id]||['> idle']).map(l=>`<div>${l}</div>`).join('')}
+            </div>
+          </div>
+        </div>
+        <div class="coffee">☕</div>
+      </div>`}
+
+      <div class="nametag" style="color:${col};border-color:${col}38">${a.name}</div>
+      <div class="taskcount">${a.tasks_done} tasks</div>
+
+      <!-- edit button on hover -->
+      <div class="st-edit-btn" onclick="event.stopPropagation();openEditor('${a.id}')" title="Edit character">✏️</div>
+    </div>`;
+  }).join('');
+
+  updateConnector();
+}
+
+// ═══════════════════════════════════════════════════════
+// SVG CONNECTOR: Smart_Kun → Smart_Jang
+// ═══════════════════════════════════════════════════════
+function updateConnector() {
+  setTimeout(() => {
+    const sr   = document.getElementById('scene').getBoundingClientRect();
+    const kun  = document.getElementById('st-smartkun');
+    const jang = document.getElementById('st-smartjang');
+    if (!kun || !jang) return;
+    const kr = kun.getBoundingClientRect();
+    const jr = jang.getBoundingClientRect();
+    const line = document.getElementById('connector-line');
+    line.setAttribute('x1', kr.left - sr.left + kr.width/2);
+    line.setAttribute('y1', kr.top  - sr.top  + kr.height/2);
+    line.setAttribute('x2', jr.left - sr.left + jr.width/2);
+    line.setAttribute('y2', jr.top  - sr.top  + jr.height/2);
+    const kun_agent = agents.find(x=>x.id==='smartkun');
+    line.style.opacity = kun_agent && kun_agent.status !== 'idle' ? '0.7' : '0.18';
+  }, 60);
+}
+
+// ═══════════════════════════════════════════════════════
+// POPUP
+// ═══════════════════════════════════════════════════════
+function showPopup(event, id) {
+  const a  = agents.find(x => x.id === id);
+  if (!a) return;
+  const sc  = SC[a.status];
+  const popup = document.getElementById('popup');
+  const sr    = document.getElementById('scene').getBoundingClientRect();
+  const str   = document.getElementById('st-'+id).getBoundingClientRect();
+
+  let left = str.left - sr.left - 105;
+  let top  = str.top  - sr.top  - 185;
+  if (left < 5)             left = str.right - sr.left + 8;
+  if (top  < 5)             top  = 8;
+  if (left + 215 > sr.width) left = sr.width - 218;
+
+  popup.style.left        = left + 'px';
+  popup.style.top         = top  + 'px';
+  popup.style.borderColor = sc.color;
+  popup.style.boxShadow   = `0 0 28px ${sc.color}38`;
+
+  document.getElementById('ph').innerHTML =
+    `<span>${a.emoji} ${a.name}</span>
+     <span class="ph-status" style="color:${sc.color}">${sc.icon} ${sc.label}</span>`;
+
+  document.getElementById('pc').innerHTML = `
+    <div class="pr"><span class="pr-l">Model</span><span class="pr-v">${a.model}</span></div>
+    <div class="pr"><span class="pr-l">Role</span><span class="pr-v">${a.role}</span></div>
+    <div class="pr"><span class="pr-l">Tasks Done</span><span class="pr-v" style="color:${sc.color}">${a.tasks_done}</span></div>
+    <div class="pr"><span class="pr-l">Updated</span><span class="pr-v">${a.last_update}</span></div>
+    ${a.id==='smartjang'?`<div class="pr"><span class="pr-l">Linked to</span><span class="pr-v" style="color:#ffa020">Smart_Kun ↴</span></div>`:''}
+    <div class="ptask ${a.status==='working'?'working':''}">▶ ${a.task}</div>`;
+
+  popup.classList.add('show');
+}
+
+function hidePopup() {
+  document.getElementById('popup').classList.remove('show');
+}
+
+// ═══════════════════════════════════════════════════════
+// PULSE
+// ═══════════════════════════════════════════════════════
+function pulseStation(id) {
+  const el = document.getElementById('st-'+id);
+  if (!el) return;
+  el.style.transform = 'translateX(-50%) translateY(-50%) scale(1.2)';
+  setTimeout(() => { el.style.transform = 'translateX(-50%) translateY(-55%)'; }, 280);
+}
+
+// ═══════════════════════════════════════════════════════
+// CHARACTER EDITOR
+// ═══════════════════════════════════════════════════════
+let editorAgentId  = null;
+let editorSelected = '';
+let editorImgUrl   = '';
+let activeEmojiCat = 'Tech';
+
+function openEditor(id) {
+  hidePopup();
+  const a = agents.find(x => x.id === id);
+  if (!a) return;
+  editorAgentId  = id;
+  editorSelected = a.emoji;
+  editorImgUrl   = a.imgUrl || '';
+
+  document.getElementById('modal-agent-name').textContent = 'EDIT — ' + a.name;
+  document.getElementById('preview-agent-label').textContent = a.name.toUpperCase();
+  document.getElementById('custom-emoji-input').value = a.imgUrl ? '' : a.emoji;
+  document.getElementById('custom-img-input').value   = a.imgUrl || '';
+
+  updateEditorPreview();
+  buildEmojiTabs();
+  buildEmojiGrid(activeEmojiCat);
+  document.getElementById('modal-overlay').classList.add('show');
+}
+
+function closeEditor() {
+  document.getElementById('modal-overlay').classList.remove('show');
+  editorAgentId = null;
+}
+
+function closeEditorIfOutside(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeEditor();
+}
+
+function updateEditorPreview() {
+  const prev = document.getElementById('preview-char');
+  if (editorImgUrl) {
+    prev.innerHTML = `<img src="${editorImgUrl}" width="64" height="64" style="object-fit:cover" onerror="this.outerHTML='❓'">`;
+  } else {
+    prev.textContent = editorSelected || '?';
+  }
+}
+
+function buildEmojiTabs() {
+  const cats = Object.keys(EMOJI_CATS);
+  document.getElementById('emoji-tabs').innerHTML = cats.map(c =>
+    `<div class="etab${c===activeEmojiCat?' active':''}" onclick="switchCat('${c}')">${c}</div>`
+  ).join('');
+}
+
+function switchCat(cat) {
+  activeEmojiCat = cat;
+  buildEmojiTabs();
+  buildEmojiGrid(cat);
+}
+
+function buildEmojiGrid(cat) {
+  const emojis = EMOJI_CATS[cat] || [];
+  document.getElementById('emoji-grid').innerHTML = emojis.map(e =>
+    `<div class="eg-item${e===editorSelected&&!editorImgUrl?' selected':''}"
+          onclick="selectEmoji('${e}')">${e}</div>`
+  ).join('');
+}
+
+function selectEmoji(em) {
+  editorSelected = em;
+  editorImgUrl   = '';
+  document.getElementById('custom-emoji-input').value = em;
+  document.getElementById('custom-img-input').value   = '';
+  updateEditorPreview();
+  buildEmojiGrid(activeEmojiCat);
+}
+
+function onCustomEmojiInput(val) {
+  if (val.trim()) {
+    editorSelected = val.trim();
+    editorImgUrl   = '';
+    document.getElementById('custom-img-input').value = '';
+    updateEditorPreview();
+    buildEmojiGrid(activeEmojiCat);
+  }
+}
+
+function onCustomImgInput(val) {
+  editorImgUrl = val.trim();
+  if (editorImgUrl) {
+    document.getElementById('custom-emoji-input').value = '';
+    editorSelected = '';
+  }
+  updateEditorPreview();
+  buildEmojiGrid(activeEmojiCat);
+}
+
+function saveCharacter() {
+  if (!editorAgentId) return;
+  const a = agents.find(x => x.id === editorAgentId);
+  if (!a) return;
+  a.emoji  = editorImgUrl ? a.emoji : (editorSelected || a.emoji);
+  a.imgUrl = editorImgUrl;
+  renderAll();
+  closeEditor();
+  console.log(`✓ Character updated: ${a.id} → ${a.imgUrl || a.emoji}`);
+}
+
+// ═══════════════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════════════
+function updateClock() {
+  const t = new Date().toLocaleTimeString('th-TH', {
+    hour:'2-digit', minute:'2-digit', second:'2-digit', timeZone:'Asia/Bangkok'
+  });
+  document.getElementById('clock-display').textContent = t;
+  document.getElementById('wall-clock').textContent    = t;
+}
+
+// ═══════════════════════════════════════════════════════
+// TICKER
+// ═══════════════════════════════════════════════════════
+function updateTicker() {
+  const active = agents.filter(a => a.status !== 'idle');
+  const msgs = active.length
+    ? active.map(a => `${a.emoji} ${a.name}: ${a.task}`)
+    : ['🐱 All agents idle — awaiting tasks'];
+  document.getElementById('ticker').textContent =
+    msgs.join('   ·   ') + '   ·   SHIRO COMMAND CENTER · Finance Ops   ·   ';
+}
+
+// ═══════════════════════════════════════════════════════
+// PUBLIC API
+// ═══════════════════════════════════════════════════════
+window.setAgentStatus = function(id, status, task) {
+  const a = agents.find(x => x.id === id);
+  if (!a) { console.error('Unknown agent:', id); return; }
+  if (!SC[status]) { console.error('Unknown status:', status, '— use: working|thinking|idle|done|error'); return; }
+  a.status = status;
+  if (task) a.task = task;
+  a.last_update = new Date().toLocaleTimeString('th-TH', {timeZone:'Asia/Bangkok'});
+  if (status !== 'idle') a.tasks_done++;
+  renderAll();
+  // Re-trigger done animation (restart by clone trick)
+  if (status === 'done') {
+    setTimeout(() => {
+      const el = document.querySelector(`#st-${id} .px-char-wrap`);
+      if (el) { el.style.animation='none'; void el.offsetWidth; el.style.animation=''; }
+    }, 30);
+  }
+  console.log(`✓ ${id} → ${status}${task?' | '+task:''}`);
+};
+
+window.doneTask = function(id, msg) {
+  setAgentStatus(id, 'done', msg || 'Task complete');
+  setTimeout(() => setAgentStatus(id, 'idle'), 3000);
+};
+
+// ═══════════════════════════════════════════════════════
+// DEMO
+// ═══════════════════════════════════════════════════════
+let demoInterval = null;
+const demoScripts = [
+  ()=>setAgentStatus('pascal','working','Planning task — selecting agents...'),
+  ()=>setAgentStatus('jarvics','working','Routing incoming request...'),
+  ()=>setAgentStatus('pascal','thinking','Delegating to Shiro + Marvel'),
+  ()=>setAgentStatus('jarvics','done','Routed → Shiro ✓'),
+  ()=>setAgentStatus('shiro','working','Processing user request'),
+  ()=>setAgentStatus('shiro','thinking','Analyzing data structure...'),
+  ()=>setAgentStatus('marvel','working','Running payment reconciliation SQL'),
+  ()=>setAgentStatus('marvel','thinking','Comparing inbound/outbound flows'),
+  ()=>setAgentStatus('marvel','done','Recon complete — 0 discrepancies ✓'),
+  ()=>setAgentStatus('shiro','working','Writing summary report'),
+  ()=>setAgentStatus('pascal','working','Reviewing outputs from Marvel + Shiro'),
+  ()=>setAgentStatus('n8n','working','Triggering scheduled workflow'),
+  ()=>setAgentStatus('n8n','done','WF executed — chat-bot notified ✓'),
+  ()=>setAgentStatus('smartkun','working','Deploying agent to platform'),
+  ()=>setAgentStatus('smartjang','working','Validating Smart_Kun output...'),
+  ()=>setAgentStatus('smartjang','done','QA passed ✓'),
+  ()=>setAgentStatus('smartkun','done','Agent deployed successfully ✓'),
+  ()=>setAgentStatus('pascal','done','— Pascal ✅  All outputs approved'),
+  ()=>{ ['jarvics','marvel','shiro','n8n','smartkun','smartjang'].forEach(id=>{ const a=agents.find(x=>x.id===id); if(a){a.status='idle';a.task='Idle — awaiting next task';} }); renderAll(); },
+  ()=>setAgentStatus('pascal','working','Awaiting next request')
+];
+let demoStep = 0;
+
+window.startDemo = function(ms=2500) {
+  stopDemo();
+  demoInterval = setInterval(()=>{ demoScripts[demoStep%demoScripts.length](); demoStep++; }, ms);
+  console.log('Demo started — stopDemo() to stop');
+};
+window.stopDemo = function() {
+  if (demoInterval) { clearInterval(demoInterval); demoInterval = null; console.log('Demo stopped.'); }
+};
+
+// ═══════════════════════════════════════════════════════
+// BUTTON CONTROLS
+// ═══════════════════════════════════════════════════════
+window.toggleDemo = function() {
+  const btn = document.getElementById('btn-demo');
+  if (demoInterval) {
+    stopDemo();
+    btn.textContent = '▶ START DEMO';
+    btn.style.color = '#40d040';
+    btn.style.borderColor = '#20a020';
+    btn.style.background = '#0a200a';
+  } else {
+    startDemo();
+    btn.textContent = '■ STOP DEMO';
+    btn.style.color = '#d04040';
+    btn.style.borderColor = '#a02020';
+    btn.style.background = '#200a0a';
+  }
+};
+
+window.resetAll = function() {
+  agents.forEach(a => {
+    a.status = 'idle';
+    a.task = 'Idle — awaiting task';
+  });
+  renderAll();
+  const btn = document.getElementById('btn-demo');
+  if (btn) { btn.textContent='▶ START DEMO'; btn.style.color='#40d040'; btn.style.borderColor='#20a020'; btn.style.background='#0a200a'; }
+  stopDemo();
+};
+
+// ═══════════════════════════════════════════════════════
+// KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════════════════════
+let focusedAgentIdx = 0;
+
+document.addEventListener('keydown', e => {
+  // skip if typing in input field
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+  const key = e.key.toLowerCase();
+
+  // Space — toggle demo
+  if (e.code === 'Space') { e.preventDefault(); toggleDemo(); return; }
+
+  // R — reset all
+  if (key === 'r') { resetAll(); return; }
+
+  // 1-7 — focus agent
+  if (key >= '1' && key <= '7') {
+    const idx = parseInt(key) - 1;
+    if (agents[idx]) { focusedAgentIdx = idx; pulseStation(agents[idx].id); }
+    return;
+  }
+
+  // W T D E I — set status on focused agent
+  const statusMap = { w:'working', t:'thinking', d:'done', e:'error', i:'idle' };
+  if (statusMap[key] && agents[focusedAgentIdx]) {
+    setAgentStatus(agents[focusedAgentIdx].id, statusMap[key]);
+  }
+});
+
+// ═══════════════════════════════════════════════════════
+// RENDER ALL
+// ═══════════════════════════════════════════════════════
+function renderAll() {
+  renderSidebar();
+  renderStations();
+  updateTicker();
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+document.addEventListener('DOMContentLoaded', () => {
+  renderAll();
+  updateClock();
+  setInterval(updateClock, 1000);
+  setInterval(updateTicker, 30000);
+  window.addEventListener('resize', updateConnector);
+
+  // Nav tabs
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.nav-tab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+    });
+  });
+
+  // Close modal on Escape
+  document.addEventListener('keydown', e => { if (e.key==='Escape') closeEditor(); });
+});
+</script>
+</body>
+</html>
